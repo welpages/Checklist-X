@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Checklist | Organizador de Tarefas</title>
+    <!-- Carregando Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animações sutis para entrada de itens */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .task-enter {
+            animation: slideIn 0.2s ease-out forwards;
+        }
+        /* Personalização discreta da barra de rolagem */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex items-center justify-center p-3 sm:p-6 antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- Container Principal da Aplicação -->
+    <main class="w-full max-w-2xl bg-white rounded-2xl shadow-xl shadow-slate-200/70 border border-slate-200/80 overflow-hidden flex flex-col">
+        
+        <!-- Cabeçalho com Título, Data e Progresso -->
+        <header class="bg-gradient-to-r from-indigo-600 to-violet-600 p-6 sm:p-8 text-white">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Minha Checklist</h1>
+                    <p id="current-date" class="text-indigo-100 text-sm mt-1 capitalize">Carregando data...</p>
+                </div>
+                <!-- Indicador Circular / Numérico de Progresso -->
+                <div class="bg-white/15 backdrop-blur-sm px-3.5 py-2 rounded-xl border border-white/20 text-right shrink-0">
+                    <span id="progress-text" class="block text-lg font-bold leading-none">0%</span>
+                    <span class="text-[11px] uppercase tracking-wider text-indigo-100 font-medium">Concluído</span>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso Visual -->
+            <div class="w-full bg-indigo-950/30 h-2 rounded-full mt-5 overflow-hidden">
+                <div id="progress-bar" class="bg-emerald-400 h-full rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+        </header>
+
+        <!-- Área de Adição de Nova Tarefa -->
+        <section class="p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50">
+            <form id="task-form" class="flex flex-col sm:flex-row gap-2.5" novalidate>
+                <div class="relative flex-1">
+                    <input 
+                        type="text" 
+                        id="task-input" 
+                        placeholder="O que precisa ser feito hoje?" 
+                        autocomplete="off"
+                        maxlength="140"
+                        class="w-full px-4 py-3 bg-white border border-slate-300 rounded-xl text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition shadow-sm"
+                    >
+                </div>
+                <button 
+                    type="submit" 
+                    class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold rounded-xl shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Adicionar</span>
+                </button>
+            </form>
+            <!-- Mensagem de feedback inline (substitui qualquer uso de alert) -->
+            <p id="feedback-msg" class="text-xs text-rose-600 font-medium mt-2 hidden flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span id="feedback-text">Por favor, digite uma tarefa antes de adicionar.</span>
+            </p>
+        </section>
+
+        <!-- Barra de Filtros -->
+        <nav aria-label="Filtros de tarefas" class="px-5 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100">
+            <div class="inline-flex p-1 bg-slate-100 rounded-xl w-full sm:w-auto">
+                <button type="button" data-filter="all" class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-indigo-600 shadow-sm">
+                    Todas
+                </button>
+                <button type="button" data-filter="pending" class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
+                    Pendentes
+                </button>
+                <button type="button" data-filter="completed" class="filter-btn flex-1 sm:flex-initial px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer text-slate-600 hover:text-slate-900">
+                    Concluídas
+                </button>
+            </div>
+            <span id="items-count" class="text-xs font-medium text-slate-500 ml-auto sm:ml-0">
+                0 tarefas
+            </span>
+        </nav>
+
+        <!-- Lista de Tarefas -->
+        <section class="p-4 sm:p-6 flex-1 max-h-[540px] overflow-y-auto">
+            <ul id="task-list" class="space-y-3.5">
+                <!-- Os itens serão inseridos dinamicamente via JavaScript -->
+            </ul>
+
+            <!-- Estado Vazio -->
+            <div id="empty-state" class="hidden py-10 px-4 text-center">
+                <div class="w-14 h-14 bg-indigo-50 text-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                </div>
+                <h3 id="empty-title" class="text-base font-semibold text-slate-700">Nenhuma tarefa por aqui</h3>
+                <p id="empty-subtitle" class="text-sm text-slate-400 mt-1">Adicione uma nova tarefa acima para começar a organizar seu dia.</p>
+            </div>
+        </section>
+
+        <!-- Rodapé com Ações em Lote -->
+        <footer class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span id="pending-summary" class="text-slate-500 font-medium">
+                0 pendentes
+            </span>
+            <button 
+                type="button" 
+                id="clear-completed-btn" 
+                class="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg font-medium transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer flex items-center gap-1.5"
+                disabled
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Limpar concluídas</span>
+            </button>
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * Aplicação de Checklist Interativa com Sub-pastas Aninhadas
+         * Gerencia estado hierárquico (Tarefas -> Sub-pastas -> Sub-tarefas),
+         * filtros, cálculo de progresso em múltiplos níveis e persistência no localStorage.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Chave utilizada para salvar os dados no localStorage
+            const STORAGE_KEY = 'minha_checklist_tarefas_v2';
+
+            // Referências aos elementos do DOM
+            const taskForm = document.getElementById('task-form');
+            const taskInput = document.getElementById('task-input');
+            const taskList = document.getElementById('task-list');
+            const emptyState = document.getElementById('empty-state');
+            const emptyTitle = document.getElementById('empty-title');
+            const emptySubtitle = document.getElementById('empty-subtitle');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const clearCompletedBtn = document.getElementById('clear-completed-btn');
+            const pendingSummary = document.getElementById('pending-summary');
+            const itemsCount = document.getElementById('items-count');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            const currentDateEl = document.getElementById('current-date');
+            const feedbackMsg = document.getElementById('feedback-msg');
+            const feedbackText = document.getElementById('feedback-text');
+
+            // Estado da aplicação
+            let tasks = [];
+            let currentFilter = 'all'; // 'all' | 'pending' | 'completed'
+
+            /**
+             * Exibe a data atual formatada em português no cabeçalho
+             */
+            function renderHeaderDate() {
+                const now = new Date();
+                const options = { weekday: 'long', day: 'numeric', month: 'long' };
+                currentDateEl.textContent = now.toLocaleDateString('pt-BR', options);
+            }
+
+            /**
+             * Carrega as tarefas salvas no localStorage e garante integridade da estrutura hierárquica
+             */
+            function loadTasks() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('minha_checklist_tarefas_v1');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed)) {
+                            tasks = parsed.map(t => ({
+                                id: t.id || generateId(),
+                                text: String(t.text || ''),
+                                completed: Boolean(t.completed),
+                                expanded: t.expanded !== undefined ? Boolean(t.expanded) : true,
+                                folders: Array.isArray(t.folders) ? t.folders.map(f => ({
+                                    id: f.id || generateId(),
+                                    name: String(f.name || 'Sub-pasta'),
+                                    expanded: f.expanded !== undefined ? Boolean(f.expanded) : true,
+                                    items: Array.isArray(f.items) ? f.items.map(i => ({
+                                        id: i.id || generateId(),
+                                        text: String(i.text || ''),
+                                        completed: Boolean(i.completed)
+                                    })) : []
+                                })) : []
+                            }));
+                        }
+                    } else {
+                        // Exemplo inicial demonstrando tarefas e sub-pastas
+                        tasks = [
+                            {
+                                id: generateId(),
+                                text: 'Organizar lançamento do projeto',
+                                completed: false,
+                                expanded: true,
+                                folders: [
+                                    {
+                                        id: generateId(),
+                                        name: 'Design & Interface',
+                                        expanded: true,
+                                        items: [
+                                            { id: generateId(), text: 'Revisar paleta de cores e tipografia', completed: true },
+                                            { id: generateId(), text: 'Validar responsividade no mobile', completed: false }
+                                        ]
+                                    },
+                                    {
+                                        id: generateId(),
+                                        name: 'Revisão Final',
+                                        expanded: false,
+                                        items: [
+                                            { id: generateId(), text: 'Testar todos os links e botões', completed: false }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                id: generateId(),
+                                text: 'Revisar metas e prioridades da semana',
+                                completed: true,
+                                expanded: false,
+                                folders: []
+                            }
+                        ];
+                        saveTasks();
+                    }
+                } catch (error) {
+                    console.error('Erro ao ler dados do localStorage:', error);
+                    tasks = [];
+                }
+            }
+
+            /**
+             * Salva o array atual de tarefas no localStorage
+             */
+            function saveTasks() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+                } catch (error) {
+                    console.error('Erro ao salvar dados no localStorage:', error);
+                }
+            }
+
+            /**
+             * Gera um identificador único para tarefas, sub-pastas e sub-tarefas
+             */
+            function generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+            }
+
+            /**
+             * Exibe uma mensagem discreta de validação abaixo do campo de texto principal
+             */
+            function showFeedback(message) {
+                feedbackText.textContent = message;
+                feedbackMsg.classList.remove('hidden');
+                taskInput.classList.add('border-rose-400', 'focus:ring-rose-500', 'focus:border-rose-500');
+            }
+
+            /**
+             * Oculta a mensagem de validação
+             */
+            function hideFeedback() {
+                feedbackMsg.classList.add('hidden');
+                taskInput.classList.remove('border-rose-400', 'focus:ring-rose-500', 'focus:border-rose-500');
+            }
+
+            /**
+             * Adiciona uma nova tarefa principal à lista
+             */
+            function addTask(text) {
+                const trimmedText = text.trim();
+                if (!trimmedText) {
+                    showFeedback('Digite uma descrição para a tarefa antes de adicionar.');
+                    taskInput.focus();
+                    return;
+                }
+
+                hideFeedback();
+
+                const newTask = {
+                    id: generateId(),
+                    text: trimmedText,
+                    completed: false,
+                    expanded: true,
+                    folders: []
+                };
+
+                tasks.unshift(newTask);
+                saveTasks();
+
+                if (currentFilter === 'completed') {
+                    setFilter('all');
+                } else {
+                    render();
+                }
+
+                taskInput.value = '';
+                taskInput.focus();
+            }
+
+            /**
+             * Alterna o estado de concluída/pendente de uma tarefa principal
+             */
+            function toggleTask(id) {
+                tasks = tasks.map(task =>
+                    task.id === id ? { ...task, completed: !task.completed } : task
+                );
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Expande ou recolhe a área de sub-pastas de uma tarefa principal
+             */
+            function toggleTaskExpand(id) {
+                tasks = tasks.map(task =>
+                    task.id === id ? { ...task, expanded: !task.expanded } : task
+                );
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Remove uma tarefa principal pelo ID
+             */
+            function deleteTask(id) {
+                tasks = tasks.filter(task => task.id !== id);
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Cria uma nova sub-pasta dentro de uma tarefa específica
+             */
+            function addFolder(taskId, folderName) {
+                const trimmed = folderName.trim();
+                if (!trimmed) return false;
+
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        expanded: true,
+                        folders: [
+                            ...task.folders,
+                            {
+                                id: generateId(),
+                                name: trimmed,
+                                expanded: true,
+                                items: []
+                            }
+                        ]
+                    };
+                });
+                saveTasks();
+                render();
+                return true;
+            }
+
+            /**
+             * Expande ou recolhe os itens de uma sub-pasta específica
+             */
+            function toggleFolderExpand(taskId, folderId) {
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        folders: task.folders.map(folder =>
+                            folder.id === folderId ? { ...folder, expanded: !folder.expanded } : folder
+                        )
+                    };
+                });
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Exclui uma sub-pasta inteira de dentro de uma tarefa
+             */
+            function deleteFolder(taskId, folderId) {
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        folders: task.folders.filter(folder => folder.id !== folderId)
+                    };
+                });
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Adiciona uma sub-tarefa dentro de uma sub-pasta
+             */
+            function addSubItem(taskId, folderId, itemText) {
+                const trimmed = itemText.trim();
+                if (!trimmed) return false;
+
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        folders: task.folders.map(folder => {
+                            if (folder.id !== folderId) return folder;
+                            return {
+                                ...folder,
+                                expanded: true,
+                                items: [
+                                    ...folder.items,
+                                    {
+                                        id: generateId(),
+                                        text: trimmed,
+                                        completed: false
+                                    }
+                                ]
+                            };
+                        })
+                    };
+                });
+                saveTasks();
+                render();
+                return true;
+            }
+
+            /**
+             * Marca ou desmarca uma sub-tarefa dentro de uma sub-pasta
+             */
+            function toggleSubItem(taskId, folderId, itemId) {
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        folders: task.folders.map(folder => {
+                            if (folder.id !== folderId) return folder;
+                            return {
+                                ...folder,
+                                items: folder.items.map(item =>
+                                    item.id === itemId ? { ...item, completed: !item.completed } : item
+                                )
+                            };
+                        })
+                    };
+                });
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Remove uma sub-tarefa de dentro de uma sub-pasta
+             */
+            function deleteSubItem(taskId, folderId, itemId) {
+                tasks = tasks.map(task => {
+                    if (task.id !== taskId) return task;
+                    return {
+                        ...task,
+                        folders: task.folders.map(folder => {
+                            if (folder.id !== folderId) return folder;
+                            return {
+                                ...folder,
+                                items: folder.items.filter(item => item.id !== itemId)
+                            };
+                        })
+                    };
+                });
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Remove todas as tarefas principais concluídas e também limpa sub-tarefas concluídas
+             */
+            function clearCompletedTasks() {
+                tasks = tasks
+                    .filter(task => !task.completed)
+                    .map(task => ({
+                        ...task,
+                        folders: task.folders.map(folder => ({
+                            ...folder,
+                            items: folder.items.filter(item => !item.completed)
+                        }))
+                    }));
+                saveTasks();
+                render();
+            }
+
+            /**
+             * Atualiza o filtro ativo e o estilo visual dos botões de filtro
+             */
+            function setFilter(filter) {
+                currentFilter = filter;
+                filterButtons.forEach(btn => {
+                    const isActive = btn.dataset.filter === filter;
+                    if (isActive) {
+                        btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                        btn.classList.remove('text-slate-600', 'hover:text-slate-900');
+                    } else {
+                        btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                        btn.classList.add('text-slate-600', 'hover:text-slate-900');
+                    }
+                });
+                render();
+            }
+
+            /**
+             * Calcula métricas de sub-tarefas de uma tarefa principal
+             */
+            function getTaskSubMetrics(task) {
+                let totalSubItems = 0;
+                let completedSubItems = 0;
+                task.folders.forEach(folder => {
+                    totalSubItems += folder.items.length;
+                    completedSubItems += folder.items.filter(i => i.completed).length;
+                });
+                return {
+                    folderCount: task.folders.length,
+                    totalSubItems,
+                    completedSubItems
+                };
+            }
+
+            /**
+             * Atualiza contadores gerais, barra de progresso no topo e botão de limpar concluídas
+             */
+            function updateStats() {
+                const totalMain = tasks.length;
+                const completedMain = tasks.filter(t => t.completed).length;
+                const pendingMain = totalMain - completedMain;
+
+                // Considera tarefas principais + sub-tarefas no cálculo de progresso geral
+                let totalUnits = totalMain;
+                let completedUnits = completedMain;
+                let hasAnyCompletedSubItem = false;
+
+                tasks.forEach(task => {
+                    const sub = getTaskSubMetrics(task);
+                    totalUnits += sub.totalSubItems;
+                    completedUnits += sub.completedSubItems;
+                    if (sub.completedSubItems > 0) hasAnyCompletedSubItem = true;
+                });
+
+                const percentage = totalUnits === 0 ? 0 : Math.round((completedUnits / totalUnits) * 100);
+
+                progressBar.style.width = `${percentage}%`;
+                progressText.textContent = `${percentage}%`;
+
+                pendingSummary.textContent = pendingMain === 1 
+                    ? '1 tarefa pendente' 
+                    : `${pendingMain} tarefas pendentes`;
+
+                clearCompletedBtn.disabled = completedMain === 0 && !hasAnyCompletedSubItem;
+            }
+
+            /**
+             * Cria o elemento visual de uma sub-pasta e sua lista interna de sub-tarefas
+             */
+            function createFolderElement(taskId, folder) {
+                const totalItems = folder.items.length;
+                const completedItems = folder.items.filter(i => i.completed).length;
+                const allDone = totalItems > 0 && completedItems === totalItems;
+
+                const folderCard = document.createElement('div');
+                folderCard.className = 'bg-slate-50/90 border border-slate-200/90 rounded-xl overflow-hidden transition-all';
+
+                // Cabeçalho da Sub-pasta
+                const folderHeader = document.createElement('div');
+                folderHeader.className = 'flex items-center justify-between gap-2 px-3 py-2.5 bg-slate-100/70 hover:bg-slate-100 transition-colors';
+
+                // Botão de expandir/recolher + Ícone de Pasta + Nome + Contador
+                const leftTrigger = document.createElement('button');
+                leftTrigger.type = 'button';
+                leftTrigger.className = 'flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer group/folder';
+                leftTrigger.addEventListener('click', () => toggleFolderExpand(taskId, folder.id));
+
+                // Seta accordion da sub-pasta
+                const chevron = document.createElement('span');
+                chevron.className = `text-slate-400 transition-transform duration-200 shrink-0 ${folder.expanded ? 'rotate-90' : ''}`;
+                chevron.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                    </svg>
+                `;
+
+                // Ícone de Pasta (aberta ou fechada)
+                const folderIcon = document.createElement('span');
+                folderIcon.className = `shrink-0 ${allDone ? 'text-emerald-600' : 'text-amber-500'}`;
+                folderIcon.innerHTML = folder.expanded
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                         <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1H8a3 3 0 00-3 3v1.5a1.5 1.5 0 01-3 0V6z" clip-rule="evenodd" />
+                         <path d="M6 12a2 2 0 012-2h8a2 2 0 012 2v2a2 2 0 01-2 2H2h2a2 2 0 002-2v-2z" />
+                       </svg>`
+                    : `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                         <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                       </svg>`;
+
+                // Nome da sub-pasta
+                const folderTitle = document.createElement('span');
+                folderTitle.textContent = folder.name;
+                folderTitle.className = 'text-xs sm:text-sm font-semibold text-slate-700 truncate group-hover/folder:text-indigo-600 transition-colors';
+
+                // Badge de progresso da sub-pasta (ex: 1/3)
+                const badge = document.createElement('span');
+                badge.textContent = `${completedItems}/${totalItems}`;
+                badge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                    allDone
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-white text-slate-500 border border-slate-200/80'
+                }`;
+
+                leftTrigger.appendChild(chevron);
+                leftTrigger.appendChild(folderIcon);
+                leftTrigger.appendChild(folderTitle);
+                leftTrigger.appendChild(badge);
+
+                // Botão para excluir a sub-pasta inteira
+                const deleteFolderBtn = document.createElement('button');
+                deleteFolderBtn.type = 'button';
+                deleteFolderBtn.title = 'Excluir sub-pasta';
+                deleteFolderBtn.setAttribute('aria-label', `Excluir sub-pasta ${folder.name}`);
+                deleteFolderBtn.className = 'p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer shrink-0';
+                deleteFolderBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                `;
+                deleteFolderBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteFolder(taskId, folder.id);
+                });
+
+                folderHeader.appendChild(leftTrigger);
+                folderHeader.appendChild(deleteFolderBtn);
+                folderCard.appendChild(folderHeader);
+
+                // Conteúdo interno da Sub-pasta (Sub-tarefas + Formulário rápido)
+                if (folder.expanded) {
+                    const folderBody = document.createElement('div');
+                    folderBody.className = 'p-3 space-y-2.5 bg-white/70 border-t border-slate-200/70';
+
+                    if (folder.items.length > 0) {
+                        const subUl = document.createElement('ul');
+                        subUl.className = 'space-y-1.5';
+
+                        folder.items.forEach(item => {
+                            const subLi = document.createElement('li');
+                            subLi.className = 'group/subitem flex items-center justify-between gap-2 py-1 px-2 rounded-lg hover:bg-slate-50 transition';
+
+                            const subLabel = document.createElement('label');
+                            subLabel.className = 'flex items-center gap-2.5 flex-1 cursor-pointer select-none min-w-0';
+
+                            const subCheck = document.createElement('input');
+                            subCheck.type = 'checkbox';
+                            subCheck.checked = item.completed;
+                            subCheck.className = 'sr-only';
+                            subCheck.addEventListener('change', () => toggleSubItem(taskId, folder.id, item.id));
+
+                            const customSubCheck = document.createElement('span');
+                            customSubCheck.className = `w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                                item.completed
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-slate-300 group-hover/subitem:border-indigo-500 bg-white'
+                            }`;
+                            customSubCheck.innerHTML = item.completed
+                                ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                   </svg>`
+                                : '';
+
+                            const subText = document.createElement('span');
+                            subText.textContent = item.text;
+                            subText.className = `text-xs sm:text-sm break-words transition-all ${
+                                item.completed ? 'line-through text-slate-400' : 'text-slate-600'
+                            }`;
+
+                            subLabel.appendChild(subCheck);
+                            subLabel.appendChild(customSubCheck);
+                            subLabel.appendChild(subText);
+
+                            const delSubBtn = document.createElement('button');
+                            delSubBtn.type = 'button';
+                            delSubBtn.title = 'Excluir item';
+                            delSubBtn.setAttribute('aria-label', `Excluir sub-tarefa ${item.text}`);
+                            delSubBtn.className = 'p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition sm:opacity-0 sm:group-hover/subitem:opacity-100 focus:opacity-100 cursor-pointer shrink-0';
+                            delSubBtn.innerHTML = `
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            `;
+                            delSubBtn.addEventListener('click', () => deleteSubItem(taskId, folder.id, item.id));
+
+                            subLi.appendChild(subLabel);
+                            subLi.appendChild(delSubBtn);
+                            subUl.appendChild(subLi);
+                        });
+
+                        folderBody.appendChild(subUl);
+                    } else {
+                        const emptyFolderNote = document.createElement('p');
+                        emptyFolderNote.textContent = 'Nenhum item nesta sub-pasta ainda.';
+                        emptyFolderNote.className = 'text-xs text-slate-400 italic px-1';
+                        folderBody.appendChild(emptyFolderNote);
+                    }
+
+                    // Formulário rápido para adicionar item dentro da sub-pasta
+                    const addSubForm = document.createElement('form');
+                    addSubForm.className = 'flex items-center gap-1.5 pt-1';
+
+                    const subInput = document.createElement('input');
+                    subInput.type = 'text';
+                    subInput.placeholder = 'Adicionar item na sub-pasta...';
+                    subInput.maxLength = 120;
+                    subInput.className = 'flex-1 px-2.5 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 transition';
+
+                    const subSubmitBtn = document.createElement('button');
+                    subSubmitBtn.type = 'submit';
+                    subSubmitBtn.title = 'Adicionar item';
+                    subSubmitBtn.className = 'px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-semibold text-xs rounded-lg transition cursor-pointer shrink-0 flex items-center gap-1';
+                    subSubmitBtn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Item</span>
+                    `;
+
+                    addSubForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        if (!subInput.value.trim()) {
+                            subInput.classList.add('border-rose-400');
+                            subInput.focus();
+                            return;
+                        }
+                        addSubItem(taskId, folder.id, subInput.value);
+                    });
+
+                    subInput.addEventListener('input', () => {
+                        subInput.classList.remove('border-rose-400');
+                    });
+
+                    addSubForm.appendChild(subInput);
+                    addSubForm.appendChild(subSubmitBtn);
+                    folderBody.appendChild(addSubForm);
+
+                    folderCard.appendChild(folderBody);
+                }
+
+                return folderCard;
+            }
+
+            /**
+             * Cria o elemento DOM (<li>) completo de uma tarefa principal e suas sub-pastas
+             */
+            function createTaskElement(task) {
+                const subMetrics = getTaskSubMetrics(task);
+
+                const li = document.createElement('li');
+                li.className = `task-enter rounded-xl border transition-all duration-200 overflow-hidden ${
+                    task.completed 
+                        ? 'bg-slate-50/80 border-slate-200/80' 
+                        : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
+                }`;
+
+                // Linha Principal da Tarefa
+                const mainRow = document.createElement('div');
+                mainRow.className = 'group flex items-center justify-between gap-2.5 p-3.5';
+
+                // Área clicável esquerda (Checkbox + Texto)
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-3 flex-1 cursor-pointer select-none min-w-0';
+
+                // Checkbox nativo oculto
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = task.completed;
+                checkbox.className = 'sr-only';
+                checkbox.addEventListener('change', () => toggleTask(task.id));
+
+                // Checkbox visual customizado
+                const customCheck = document.createElement('span');
+                customCheck.className = `w-6 h-6 rounded-lg flex items-center justify-center border-2 transition-colors shrink-0 ${
+                    task.completed
+                        ? 'bg-emerald-500 border-emerald-500 text-white'
+                        : 'border-slate-300 group-hover:border-indigo-500 bg-white'
+                }`;
+                customCheck.innerHTML = task.completed
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                         <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                       </svg>`
+                    : '';
+
+                // Bloco de texto + resumo de sub-pastas
+                const textWrapper = document.createElement('div');
+                textWrapper.className = 'min-w-0 flex-1';
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = task.text;
+                textSpan.className = `block text-sm sm:text-base break-words transition-all duration-200 ${
+                    task.completed 
+                        ? 'line-through text-slate-400' 
+                        : 'text-slate-800 font-semibold'
+                }`;
+                textWrapper.appendChild(textSpan);
+
+                // Indicador de progresso das sub-pastas na tarefa principal
+                if (subMetrics.folderCount > 0) {
+                    const metaRow = document.createElement('div');
+                    metaRow.className = 'flex flex-wrap items-center gap-2 mt-1';
+
+                    const folderBadge = document.createElement('span');
+                    folderBadge.className = 'inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-md';
+                    folderBadge.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                        </svg>
+                        <span>${subMetrics.folderCount} ${subMetrics.folderCount === 1 ? 'sub-pasta' : 'sub-pastas'}</span>
+                    `;
+                    metaRow.appendChild(folderBadge);
+
+                    if (subMetrics.totalSubItems > 0) {
+                        const subProgressBadge = document.createElement('span');
+                        const allSubsDone = subMetrics.completedSubItems === subMetrics.totalSubItems;
+                        subProgressBadge.className = `text-[11px] font-medium px-2 py-0.5 rounded-md ${
+                            allSubsDone
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                                : 'bg-slate-100 text-slate-600'
+                        }`;
+                        subProgressBadge.textContent = `${subMetrics.completedSubItems}/${subMetrics.totalSubItems} itens concluídos`;
+                        metaRow.appendChild(subProgressBadge);
+                    }
+
+                    textWrapper.appendChild(metaRow);
+                }
+
+                label.appendChild(checkbox);
+                label.appendChild(customCheck);
+                label.appendChild(textWrapper);
+
+                // Ações à direita (Botão Sub-pastas/Accordion + Botão Excluir Tarefa)
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'flex items-center gap-1 shrink-0';
+
+                // Botão para abrir/fechar área de sub-pastas
+                const expandBtn = document.createElement('button');
+                expandBtn.type = 'button';
+                expandBtn.title = task.expanded ? 'Recolher sub-pastas' : 'Gerenciar sub-pastas';
+                expandBtn.setAttribute('aria-expanded', String(task.expanded));
+                expandBtn.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer ${
+                    task.expanded
+                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/70'
+                        : 'text-slate-500 hover:text-indigo-600 hover:bg-slate-100'
+                }`;
+                expandBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-500" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                    </svg>
+                    <span class="hidden sm:inline">Sub-pastas</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 transition-transform duration-200 ${task.expanded ? 'rotate-180' : ''}" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                `;
+                expandBtn.addEventListener('click', () => toggleTaskExpand(task.id));
+
+                // Botão de excluir tarefa principal
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.setAttribute('aria-label', `Excluir tarefa: ${task.text}`);
+                deleteBtn.title = 'Excluir tarefa';
+                deleteBtn.className = 'p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer';
+                deleteBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                `;
+                deleteBtn.addEventListener('click', () => deleteTask(task.id));
+
+                actionsDiv.appendChild(expandBtn);
+                actionsDiv.appendChild(deleteBtn);
+
+                mainRow.appendChild(label);
+                mainRow.appendChild(actionsDiv);
+                li.appendChild(mainRow);
+
+                // Seção Expansível de Sub-pastas (indentada com borda lateral hierárquica)
+                if (task.expanded) {
+                    const foldersSection = document.createElement('div');
+                    foldersSection.className = 'px-3.5 pb-3.5 pt-2 bg-slate-50/50 border-t border-slate-100';
+
+                    const indentedContainer = document.createElement('div');
+                    indentedContainer.className = 'pl-3 sm:pl-4 border-l-2 border-indigo-200 space-y-2.5';
+
+                    // Lista de sub-pastas existentes
+                    if (task.folders.length > 0) {
+                        const foldersList = document.createElement('div');
+                        foldersList.className = 'space-y-2';
+                        task.folders.forEach(folder => {
+                            foldersList.appendChild(createFolderElement(task.id, folder));
+                        });
+                        indentedContainer.appendChild(foldersList);
+                    }
+
+                    // Input rápido para criar nova sub-pasta dentro desta tarefa
+                    const newFolderForm = document.createElement('form');
+                    newFolderForm.className = 'flex items-center gap-2 pt-0.5';
+
+                    const folderInputWrapper = document.createElement('div');
+                    folderInputWrapper.className = 'relative flex-1';
+
+                    const folderInput = document.createElement('input');
+                    folderInput.type = 'text';
+                    folderInput.placeholder = 'Nome da nova sub-pasta (ex: Etapa 1, Documentos)...';
+                    folderInput.maxLength = 80;
+                    folderInput.className = 'w-full pl-8 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 transition';
+
+                    const inputIcon = document.createElement('span');
+                    inputIcon.className = 'absolute left-2.5 top-1/2 -translate-y-1/2 text-amber-500 pointer-events-none';
+                    inputIcon.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                        </svg>
+                    `;
+
+                    folderInputWrapper.appendChild(inputIcon);
+                    folderInputWrapper.appendChild(folderInput);
+
+                    const addFolderBtn = document.createElement('button');
+                    addFolderBtn.type = 'submit';
+                    addFolderBtn.className = 'px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition cursor-pointer shrink-0 flex items-center gap-1.5 shadow-sm';
+                    addFolderBtn.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Sub-pasta</span>
+                    `;
+
+                    newFolderForm.addEventListener('submit', (e) => {
+                        e.preventDefault();
+                        if (!folderInput.value.trim()) {
+                            folderInput.classList.add('border-rose-400');
+                            folderInput.focus();
+                            return;
+                        }
+                        addFolder(task.id, folderInput.value);
+                    });
+
+                    folderInput.addEventListener('input', () => {
+                        folderInput.classList.remove('border-rose-400');
+                    });
+
+                    newFolderForm.appendChild(folderInputWrapper);
+                    newFolderForm.appendChild(addFolderBtn);
+                    indentedContainer.appendChild(newFolderForm);
+
+                    foldersSection.appendChild(indentedContainer);
+                    li.appendChild(foldersSection);
+                }
+
+                return li;
+            }
+
+            /**
+             * Renderiza a lista filtrada e atualiza toda a interface
+             */
+            function render() {
+                updateStats();
+
+                // Filtra tarefas de acordo com a aba selecionada
+                const filteredTasks = tasks.filter(task => {
+                    if (currentFilter === 'pending') return !task.completed;
+                    if (currentFilter === 'completed') return task.completed;
+                    return true;
+                });
+
+                itemsCount.textContent = filteredTasks.length === 1 
+                    ? '1 item exibido' 
+                    : `${filteredTasks.length} itens exibidos`;
+
+                taskList.innerHTML = '';
+
+                if (filteredTasks.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    if (currentFilter === 'pending' && tasks.length > 0) {
+                        emptyTitle.textContent = 'Tudo concluído!';
+                        emptySubtitle.textContent = 'Você não tem nenhuma tarefa pendente no momento.';
+                    } else if (currentFilter === 'completed') {
+                        emptyTitle.textContent = 'Nenhuma tarefa concluída';
+                        emptySubtitle.textContent = 'Marque uma tarefa como feita para vê-la aqui.';
+                    } else {
+                        emptyTitle.textContent = 'Nenhuma tarefa por aqui';
+                        emptySubtitle.textContent = 'Adicione uma nova tarefa acima para começar a organizar seu dia.';
+                    }
+                } else {
+                    emptyState.classList.add('hidden');
+                    filteredTasks.forEach(task => {
+                        taskList.appendChild(createTaskElement(task));
+                    });
+                }
+            }
+
+            // Event Listeners
+            taskForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                addTask(taskInput.value);
+            });
+
+            taskInput.addEventListener('input', () => {
+                if (!feedbackMsg.classList.contains('hidden')) {
+                    hideFeedback();
+                }
+            });
+
+            filterButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setFilter(btn.dataset.filter);
+                });
+            });
+
+            clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+
+            // Inicialização da aplicação
+            renderHeaderDate();
+            loadTasks();
+            render();
+        });
+    </script>
+</body>
+</html>
