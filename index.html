@@ -12,7 +12,61 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
-  <div class="max-w-3xl mx-auto">
+
+  <!-- TELA DE CARREGAMENTO -->
+  <div id="loading-screen" class="max-w-md mx-auto mt-20 text-center">
+    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600 mx-auto mb-3"></div>
+    <p class="text-sm text-slate-500">Carregando...</p>
+  </div>
+
+  <!-- TELA DE LOGIN -->
+  <div id="login-screen" class="hidden max-w-md mx-auto mt-16">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+      <div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="check-square" class="w-8 h-8"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900">Minha Checklist</h1>
+      <p class="text-sm text-slate-500 mt-2 mb-6">
+        Faça login com sua conta Google para salvar e sincronizar suas tarefas e sub-pastas na nuvem.
+      </p>
+
+      <button
+        id="google-login-btn"
+        class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 border border-slate-300 rounded-xl shadow-sm transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21Z"/>
+        </svg>
+        <span>Entrar com o Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA PRINCIPAL DO APP -->
+  <div id="app-screen" class="hidden max-w-3xl mx-auto">
+    <!-- Barra do Usuário -->
+    <div class="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 mb-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="user-photo" src="" alt="Foto" class="w-8 h-8 rounded-full border border-slate-200" />
+        <div class="truncate">
+          <p id="user-name" class="text-sm font-semibold text-slate-800 truncate"></p>
+          <p id="sync-status" class="text-xs text-emerald-600 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem
+          </p>
+        </div>
+      </div>
+      <button
+        id="logout-btn"
+        class="text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+      >
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <span>Sair</span>
+      </button>
+    </div>
+
     <!-- Cabeçalho e Progresso Geral -->
     <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
@@ -85,17 +139,96 @@
     </div>
   </div>
 
-  <script>
-    // Chave nova no localStorage para garantir início limpo (sem dados antigos de exemplo)
-    const STORAGE_KEY = 'checklist_subpastas_v2';
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    // Inicia sempre como lista vazia [] quando não há dados salvos
-    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-XazW5VG0t2b5KfC2oL_-pOubBwcwJ3M",
+      authDomain: "check-e18b3.firebaseapp.com",
+      projectId: "check-e18b3",
+      storageBucket: "check-e18b3.firebasestorage.app",
+      messagingSenderId: "1008718714935",
+      appId: "1:1008718714935:web:4948195b5c9e0c72dbc7b2",
+      measurementId: "G-PDKC53N185"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let currentUser = null;
+    let tasks = [];
     let currentFilter = 'all';
 
-    function saveTasks() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    // Elementos de Tela
+    const loadingScreen = document.getElementById('loading-screen');
+    const loginScreen = document.getElementById('login-screen');
+    const appScreen = document.getElementById('app-screen');
+    const syncStatus = document.getElementById('sync-status');
+
+    // Login e Logout
+    document.getElementById('google-login-btn').addEventListener('click', async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        alert("Erro ao entrar com Google: " + error.message);
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+    // Monitorar Estado de Autenticação
+    onAuthStateChanged(auth, async (user) => {
+      loadingScreen.classList.add('hidden');
+      if (user) {
+        currentUser = user;
+        document.getElementById('user-name').textContent = user.displayName || user.email;
+        document.getElementById('user-photo').src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.email)}`;
+        loginScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        await loadTasksFromCloud();
+      } else {
+        currentUser = null;
+        tasks = [];
+        appScreen.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    });
+
+    // Carregar dados do Firestore
+    async function loadTasksFromCloud() {
+      if (!currentUser) return;
+      syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Carregando dados...`;
+      try {
+        const docRef = doc(db, "users", currentUser.uid);
+        const docSnap = await getDoc(docRef);
+        tasks = docSnap.exists() ? (docSnap.data().tasks || []) : [];
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem`;
+        render();
+      } catch (error) {
+        console.error(error);
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Erro ao carregar`;
+      }
+    }
+
+    // Salvar dados no Firestore
+    async function saveTasks() {
       render();
+      if (!currentUser) return;
+      syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Salvando...`;
+      try {
+        const docRef = doc(db, "users", currentUser.uid);
+        await setDoc(docRef, { tasks }, { merge: true });
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem`;
+      } catch (error) {
+        console.error(error);
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Erro ao salvar`;
+      }
     }
 
     function generateId() {
@@ -127,32 +260,23 @@
       saveTasks();
     });
 
-    // Alternar Conclusão da Tarefa Principal
-    function toggleTask(taskId) {
+    // Funções globais para os eventos inline
+    window.toggleTask = (taskId) => {
       const task = tasks.find(t => t.id === taskId);
-      if (task) {
-        task.completed = !task.completed;
-        saveTasks();
-      }
-    }
+      if (task) { task.completed = !task.completed; saveTasks(); }
+    };
 
-    // Excluir Tarefa Principal
-    function deleteTask(taskId) {
+    window.deleteTask = (taskId) => {
       tasks = tasks.filter(t => t.id !== taskId);
       saveTasks();
-    }
+    };
 
-    // Expandir / Recolher área de Sub-pastas da Tarefa
-    function toggleTaskAccordion(taskId) {
+    window.toggleTaskAccordion = (taskId) => {
       const task = tasks.find(t => t.id === taskId);
-      if (task) {
-        task.expanded = !task.expanded;
-        saveTasks();
-      }
-    }
+      if (task) { task.expanded = !task.expanded; saveTasks(); }
+    };
 
-    // Adicionar Sub-pasta dentro de uma Tarefa
-    function addSubfolder(e, taskId) {
+    window.addSubfolder = (e, taskId) => {
       e.preventDefault();
       const input = e.target.querySelector('input');
       const name = input.value.trim();
@@ -160,79 +284,47 @@
 
       const task = tasks.find(t => t.id === taskId);
       if (task) {
-        task.folders.push({
-          id: generateId(),
-          name,
-          expanded: true,
-          items: []
-        });
+        task.folders.push({ id: generateId(), name, expanded: true, items: [] });
         task.expanded = true;
         input.value = '';
         saveTasks();
       }
-    }
+    };
 
-    // Expandir / Recolher Sub-pasta
-    function toggleFolderAccordion(taskId, folderId) {
+    window.toggleFolderAccordion = (taskId, folderId) => {
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
+      if (folder) { folder.expanded = !folder.expanded; saveTasks(); }
+    };
+
+    window.deleteSubfolder = (taskId, folderId) => {
       const task = tasks.find(t => t.id === taskId);
-      const folder = task?.folders.find(f => f.id === folderId);
-      if (folder) {
-        folder.expanded = !folder.expanded;
-        saveTasks();
-      }
-    }
+      if (task) { task.folders = task.folders.filter(f => f.id !== folderId); saveTasks(); }
+    };
 
-    // Excluir Sub-pasta
-    function deleteSubfolder(taskId, folderId) {
-      const task = tasks.find(t => t.id === taskId);
-      if (task) {
-        task.folders = task.folders.filter(f => f.id !== folderId);
-        saveTasks();
-      }
-    }
-
-    // Adicionar Sub-tarefa dentro de uma Sub-pasta
-    function addSubtask(e, taskId, folderId) {
+    window.addSubtask = (e, taskId, folderId) => {
       e.preventDefault();
       const input = e.target.querySelector('input');
       const text = input.value.trim();
       if (!text) return;
 
-      const task = tasks.find(t => t.id === taskId);
-      const folder = task?.folders.find(f => f.id === folderId);
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
       if (folder) {
-        folder.items.push({
-          id: generateId(),
-          text,
-          completed: false
-        });
+        folder.items.push({ id: generateId(), text, completed: false });
         input.value = '';
         saveTasks();
       }
-    }
+    };
 
-    // Alternar Conclusão da Sub-tarefa
-    function toggleSubtask(taskId, folderId, itemId) {
-      const task = tasks.find(t => t.id === taskId);
-      const folder = task?.folders.find(f => f.id === folderId);
-      const item = folder?.items.find(i => i.id === itemId);
-      if (item) {
-        item.completed = !item.completed;
-        saveTasks();
-      }
-    }
+    window.toggleSubtask = (taskId, folderId, itemId) => {
+      const item = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId)?.items.find(i => i.id === itemId);
+      if (item) { item.completed = !item.completed; saveTasks(); }
+    };
 
-    // Excluir Sub-tarefa
-    function deleteSubtask(taskId, folderId, itemId) {
-      const task = tasks.find(t => t.id === taskId);
-      const folder = task?.folders.find(f => f.id === folderId);
-      if (folder) {
-        folder.items = folder.items.filter(i => i.id !== itemId);
-        saveTasks();
-      }
-    }
+    window.deleteSubtask = (taskId, folderId, itemId) => {
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
+      if (folder) { folder.items = folder.items.filter(i => i.id !== itemId); saveTasks(); }
+    };
 
-    // Limpar itens concluídos em todos os níveis
     document.getElementById('clear-completed-btn').addEventListener('click', () => {
       tasks = tasks
         .filter(t => !t.completed)
@@ -246,7 +338,6 @@
       saveTasks();
     });
 
-    // Filtros
     document.querySelectorAll('.filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.filter-btn').forEach(b => {
@@ -260,11 +351,9 @@
       });
     });
 
-    // Atualizar Barra de Progresso
     function updateProgress() {
       let total = 0;
       let completed = 0;
-
       tasks.forEach(task => {
         total++;
         if (task.completed) completed++;
@@ -282,7 +371,6 @@
       document.getElementById('stats-text').textContent = `${completed} de ${total} itens`;
     }
 
-    // Renderizar Interface
     function render() {
       updateProgress();
       const container = document.getElementById('tasks-container');
@@ -305,7 +393,6 @@
 
       container.innerHTML = filteredTasks.map(task => {
         const foldersCount = task.folders.length;
-
         const foldersHtml = task.folders.map(folder => {
           const totalItems = folder.items.length;
           const doneItems = folder.items.filter(i => i.completed).length;
@@ -388,7 +475,6 @@
 
         return `
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition">
-            <!-- Linha da Tarefa Principal -->
             <div class="flex items-center justify-between gap-3">
               <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
                 <input
@@ -422,7 +508,6 @@
               </div>
             </div>
 
-            <!-- Área Expansível de Sub-pastas -->
             ${task.expanded ? `
               <div class="mt-4 pt-3 border-t border-slate-100 pl-2 sm:pl-6 space-y-3">
                 <form onsubmit="addSubfolder(event, '${task.id}')" class="flex gap-2">
@@ -453,7 +538,7 @@
       lucide.createIcons();
     }
 
-    render();
+    lucide.createIcons();
   </script>
 </body>
 </html>
