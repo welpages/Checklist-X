@@ -79,4 +79,527 @@
         id="google-login-btn"
         class="w-full flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-700 font-semibold py-3 px-4 border border-slate-300 rounded-xl shadow-sm transition cursor-pointer"
       >
-        <svg class="w-5
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21Z"/>
+        </svg>
+        <span>Entrar com o Google</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TELA PRINCIPAL DO APP -->
+  <div id="app-screen" class="hidden max-w-3xl mx-auto">
+    <!-- Barra do Usuário -->
+    <div class="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-slate-200 px-4 py-3 mb-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="user-photo" src="" alt="Foto" class="w-8 h-8 rounded-full border border-slate-200" />
+        <div class="truncate">
+          <p id="user-name" class="text-sm font-semibold text-slate-800 truncate"></p>
+          <p id="sync-status" class="text-xs text-emerald-600 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem
+          </p>
+        </div>
+      </div>
+      <button
+        id="logout-btn"
+        class="text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+      >
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <span>Sair</span>
+      </button>
+    </div>
+
+    <!-- Cabeçalho e Progresso Geral -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="check-square" class="w-6 h-6 text-indigo-600"></i>
+            Minha Checklist
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">Organize suas tarefas e crie sub-pastas internas</p>
+        </div>
+        <div class="text-right">
+          <span id="progress-text" class="text-sm font-semibold text-indigo-600">0% concluído</span>
+          <p id="stats-text" class="text-xs text-slate-400">0 de 0 itens</p>
+        </div>
+      </div>
+      <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+        <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </header>
+
+    <!-- Adicionar Nova Tarefa Principal -->
+    <form id="add-task-form" class="flex gap-2 mb-6">
+      <input
+        type="text"
+        id="new-task-input"
+        placeholder="Adicionar nova tarefa principal..."
+        class="flex-1 bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm"
+        required
+      />
+      <button
+        type="submit"
+        class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-3 rounded-xl text-sm flex items-center gap-2 transition shadow-sm cursor-pointer"
+      >
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Adicionar</span>
+      </button>
+    </form>
+
+    <!-- Filtros e Ações -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex gap-1 bg-slate-200/70 p-1 rounded-xl">
+        <button data-filter="all" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-sm transition cursor-pointer">
+          Todas
+        </button>
+        <button data-filter="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Pendentes
+        </button>
+        <button data-filter="completed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Concluídas
+        </button>
+      </div>
+
+      <button
+        id="clear-completed-btn"
+        class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+      >
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        Limpar concluídas
+      </button>
+    </div>
+
+    <!-- Lista de Tarefas -->
+    <div id="tasks-container" class="space-y-4"></div>
+
+    <!-- Estado Vazio -->
+    <div id="empty-state" class="hidden text-center py-14 bg-white rounded-2xl border border-dashed border-slate-300">
+      <i data-lucide="folder-open" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+      <h3 class="text-base font-semibold text-slate-700">Nenhuma tarefa por aqui</h3>
+      <p class="text-sm text-slate-500 mt-1">Adicione uma tarefa acima para começar a organizar suas sub-pastas.</p>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-XazW5VG0t2b5KfC2oL_-pOubBwcwJ3M",
+      authDomain: "check-e18b3.firebaseapp.com",
+      projectId: "check-e18b3",
+      storageBucket: "check-e18b3.firebasestorage.app",
+      messagingSenderId: "1008718714935",
+      appId: "1:1008718714935:web:4948195b5c9e0c72dbc7b2",
+      measurementId: "G-PDKC53N185"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    let currentUser = null;
+    let tasks = [];
+    let currentFilter = 'all';
+
+    // Elementos de Tela
+    const loadingScreen = document.getElementById('loading-screen');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const loginScreen = document.getElementById('login-screen');
+    const appScreen = document.getElementById('app-screen');
+    const syncStatus = document.getElementById('sync-status');
+
+    // Navegação: Tela Inicial <-> Login
+    document.getElementById('start-btn').addEventListener('click', () => {
+      welcomeScreen.classList.add('hidden');
+      loginScreen.classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    document.getElementById('back-to-welcome-btn').addEventListener('click', () => {
+      loginScreen.classList.add('hidden');
+      welcomeScreen.classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    // Login e Logout
+    document.getElementById('google-login-btn').addEventListener('click', async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        alert("Erro ao entrar com Google: " + error.message);
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+    // Monitorar Estado de Autenticação
+    onAuthStateChanged(auth, async (user) => {
+      loadingScreen.classList.add('hidden');
+      if (user) {
+        currentUser = user;
+        document.getElementById('user-name').textContent = user.displayName || user.email;
+        document.getElementById('user-photo').src = user.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.email)}`;
+        welcomeScreen.classList.add('hidden');
+        loginScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        await loadTasksFromCloud();
+      } else {
+        currentUser = null;
+        tasks = [];
+        appScreen.classList.add('hidden');
+        loginScreen.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+        lucide.createIcons();
+      }
+    });
+
+    // Carregar dados do Firestore
+    async function loadTasksFromCloud() {
+      if (!currentUser) return;
+      syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Carregando dados...`;
+      try {
+        const docRef = doc(db, "users", currentUser.uid);
+        const docSnap = await getDoc(docRef);
+        tasks = docSnap.exists() ? (docSnap.data().tasks || []) : [];
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem`;
+        render();
+      } catch (error) {
+        console.error(error);
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Erro ao carregar`;
+      }
+    }
+
+    // Salvar dados no Firestore
+    async function saveTasks() {
+      render();
+      if (!currentUser) return;
+      syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Salvando...`;
+      try {
+        const docRef = doc(db, "users", currentUser.uid);
+        await setDoc(docRef, { tasks }, { merge: true });
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sincronizado na nuvem`;
+      } catch (error) {
+        console.error(error);
+        syncStatus.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Erro ao salvar`;
+      }
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Adicionar Tarefa Principal
+    document.getElementById('add-task-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-task-input');
+      const title = input.value.trim();
+      if (!title) return;
+
+      tasks.unshift({
+        id: generateId(),
+        title,
+        completed: false,
+        expanded: true,
+        folders: []
+      });
+
+      input.value = '';
+      saveTasks();
+    });
+
+    // Funções globais para os eventos inline
+    window.toggleTask = (taskId) => {
+      const task = tasks.find(t => t.id === taskId);
+      if (task) { task.completed = !task.completed; saveTasks(); }
+    };
+
+    window.deleteTask = (taskId) => {
+      tasks = tasks.filter(t => t.id !== taskId);
+      saveTasks();
+    };
+
+    window.toggleTaskAccordion = (taskId) => {
+      const task = tasks.find(t => t.id === taskId);
+      if (task) { task.expanded = !task.expanded; saveTasks(); }
+    };
+
+    window.addSubfolder = (e, taskId) => {
+      e.preventDefault();
+      const input = e.target.querySelector('input');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const task = tasks.find(t => t.id === taskId);
+      if (task) {
+        task.folders.push({ id: generateId(), name, expanded: true, items: [] });
+        task.expanded = true;
+        input.value = '';
+        saveTasks();
+      }
+    };
+
+    window.toggleFolderAccordion = (taskId, folderId) => {
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
+      if (folder) { folder.expanded = !folder.expanded; saveTasks(); }
+    };
+
+    window.deleteSubfolder = (taskId, folderId) => {
+      const task = tasks.find(t => t.id === taskId);
+      if (task) { task.folders = task.folders.filter(f => f.id !== folderId); saveTasks(); }
+    };
+
+    window.addSubtask = (e, taskId, folderId) => {
+      e.preventDefault();
+      const input = e.target.querySelector('input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
+      if (folder) {
+        folder.items.push({ id: generateId(), text, completed: false });
+        input.value = '';
+        saveTasks();
+      }
+    };
+
+    window.toggleSubtask = (taskId, folderId, itemId) => {
+      const item = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId)?.items.find(i => i.id === itemId);
+      if (item) { item.completed = !item.completed; saveTasks(); }
+    };
+
+    window.deleteSubtask = (taskId, folderId, itemId) => {
+      const folder = tasks.find(t => t.id === taskId)?.folders.find(f => f.id === folderId);
+      if (folder) { folder.items = folder.items.filter(i => i.id !== itemId); saveTasks(); }
+    };
+
+    document.getElementById('clear-completed-btn').addEventListener('click', () => {
+      tasks = tasks
+        .filter(t => !t.completed)
+        .map(t => ({
+          ...t,
+          folders: t.folders.map(f => ({
+            ...f,
+            items: f.items.filter(i => !i.completed)
+          }))
+        }));
+      saveTasks();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          b.classList.add('text-slate-600');
+        });
+        btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.remove('text-slate-600');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    function updateProgress() {
+      let total = 0;
+      let completed = 0;
+      tasks.forEach(task => {
+        total++;
+        if (task.completed) completed++;
+        task.folders.forEach(folder => {
+          folder.items.forEach(item => {
+            total++;
+            if (item.completed) completed++;
+          });
+        });
+      });
+
+      const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-text').textContent = `${pct}% concluído`;
+      document.getElementById('stats-text').textContent = `${completed} de ${total} itens`;
+    }
+
+    function render() {
+      updateProgress();
+      const container = document.getElementById('tasks-container');
+      const emptyState = document.getElementById('empty-state');
+
+      const filteredTasks = tasks.filter(task => {
+        if (currentFilter === 'pending') return !task.completed;
+        if (currentFilter === 'completed') return task.completed;
+        return true;
+      });
+
+      if (filteredTasks.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = filteredTasks.map(task => {
+        const foldersCount = task.folders.length;
+        const foldersHtml = task.folders.map(folder => {
+          const totalItems = folder.items.length;
+          const doneItems = folder.items.filter(i => i.completed).length;
+
+          const itemsHtml = folder.items.map(item => `
+            <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-slate-100/80 group">
+              <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                <input
+                  type="checkbox"
+                  ${item.completed ? 'checked' : ''}
+                  onchange="toggleSubtask('${task.id}', '${folder.id}', '${item.id}')"
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span class="text-sm truncate ${item.completed ? 'line-through text-slate-400' : 'text-slate-700'}">
+                  ${escapeHtml(item.text)}
+                </span>
+              </label>
+              <button
+                onclick="deleteSubtask('${task.id}', '${folder.id}', '${item.id}')"
+                title="Excluir item"
+                class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 rounded transition cursor-pointer"
+              >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+
+          return `
+            <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3">
+              <div class="flex items-center justify-between gap-2">
+                <button
+                  onclick="toggleFolderAccordion('${task.id}', '${folder.id}')"
+                  class="flex items-center gap-2 text-left font-medium text-sm text-slate-800 hover:text-indigo-600 transition flex-1 min-w-0 cursor-pointer"
+                >
+                  <i data-lucide="${folder.expanded ? 'folder-open' : 'folder'}" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                  <span class="truncate">${escapeHtml(folder.name)}</span>
+                  <span class="text-xs font-normal bg-white border border-slate-200 text-slate-500 px-2 py-0.5 rounded-full shrink-0">
+                    ${doneItems}/${totalItems}
+                  </span>
+                </button>
+                <div class="flex items-center gap-1">
+                  <button
+                    onclick="toggleFolderAccordion('${task.id}', '${folder.id}')"
+                    class="text-slate-400 hover:text-slate-600 p-1 rounded cursor-pointer"
+                  >
+                    <i data-lucide="${folder.expanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                  </button>
+                  <button
+                    onclick="deleteSubfolder('${task.id}', '${folder.id}')"
+                    title="Excluir sub-pasta"
+                    class="text-slate-400 hover:text-rose-600 p-1 rounded transition cursor-pointer"
+                  >
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              ${folder.expanded ? `
+                <div class="mt-2.5 pt-2.5 border-t border-slate-200/70 space-y-1">
+                  ${itemsHtml || '<p class="text-xs text-slate-400 italic px-2 py-1">Nenhum item nesta sub-pasta.</p>'}
+                  <form onsubmit="addSubtask(event, '${task.id}', '${folder.id}')" class="flex gap-1.5 mt-2 pt-1">
+                    <input
+                      type="text"
+                      placeholder="Novo item na pasta..."
+                      class="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      required
+                    />
+                    <button
+                      type="submit"
+                      class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+                    >
+                      + Item
+                    </button>
+                  </form>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 transition">
+            <div class="flex items-center justify-between gap-3">
+              <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                <input
+                  type="checkbox"
+                  ${task.completed ? 'checked' : ''}
+                  onchange="toggleTask('${task.id}')"
+                  class="w-5 h-5 rounded-md border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                />
+                <span class="font-semibold text-base truncate ${task.completed ? 'line-through text-slate-400' : 'text-slate-900'}">
+                  ${escapeHtml(task.title)}
+                </span>
+              </label>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  onclick="toggleTaskAccordion('${task.id}')"
+                  class="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition cursor-pointer"
+                >
+                  <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Sub-pastas (${foldersCount})</span>
+                  <i data-lucide="${task.expanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                </button>
+
+                <button
+                  onclick="deleteTask('${task.id}')"
+                  title="Excluir tarefa"
+                  class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition cursor-pointer"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            ${task.expanded ? `
+              <div class="mt-4 pt-3 border-t border-slate-100 pl-2 sm:pl-6 space-y-3">
+                <form onsubmit="addSubfolder(event, '${task.id}')" class="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Nome da nova sub-pasta..."
+                    class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                    <span>Criar sub-pasta</span>
+                  </button>
+                </form>
+
+                <div class="space-y-2.5">
+                  ${foldersHtml}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
